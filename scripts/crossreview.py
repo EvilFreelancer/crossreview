@@ -318,15 +318,16 @@ def parse_antigravity_models(text: str) -> List[str]:
     return out
 
 
-def coddy_config_path() -> Path:
-    if os.environ.get("CODDY_CONFIG"):
-        return Path(os.environ["CODDY_CONFIG"]).expanduser()
-    home = Path(os.environ.get("CODDY_HOME") or Path.home() / ".coddy").expanduser()
+def model_config_path(agent: str) -> Path:
+    config = os.environ.get(agent.upper() + "_CONFIG")
+    if config:
+        return Path(config).expanduser()
+    home = Path(os.environ.get(agent.upper() + "_HOME") or Path.home() / ("." + agent)).expanduser()
     return home / "config.yaml"
 
 
-def parse_coddy_models(text: str) -> List[str]:
-    """models[].model from a Coddy config.yaml, without a YAML library."""
+def parse_config_models(text: str) -> List[str]:
+    """models[].model from Coddy and FoxxyCode configs, without a YAML library."""
     out, inside = [], False
     for line in text.splitlines():
         if re.match(r"^models:\s*(#.*)?$", line):
@@ -350,11 +351,12 @@ def list_models(agent: str, binary: Optional[str] = None) -> Tuple[List[str], st
     spec = table[agent]
     if agent == "claude":
         return CLAUDE_ALIASES, "Claude Code lists no models; these aliases follow the newest model, a full id also works"
-    if agent == "coddy":
-        path = coddy_config_path()
+    if agent in ("coddy", "foxxycode"):
+        path = model_config_path(agent)
         if not path.is_file():
-            return [], "no Coddy config at %s; type the provider/model id" % path
-        return parse_coddy_models(path.read_text(encoding="utf-8", errors="replace")), "models[].model of %s" % path
+            name = {"coddy": "Coddy", "foxxycode": "FoxxyCode"}[agent]
+            return [], "no %s config at %s; type the provider/model id" % (name, path)
+        return parse_config_models(path.read_text(encoding="utf-8-sig", errors="replace")), "models[].model of %s" % path
     if not spec.models:
         return [], "%s has no model listing; type the id the CLI accepts" % agent
     cand = binary or next((b for b in spec.binaries if shutil.which(b.split()[0])), None)
