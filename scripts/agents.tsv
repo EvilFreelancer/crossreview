@@ -13,6 +13,7 @@
 claude	claude	claude	-	{bin} -p --model {model} --output-format text --permission-mode plan < {brief} > {out}	cmd /d /c --% {bin} -p --model {model} --output-format text --permission-mode plan < {brief} > {out}
 codex	codex	codex	debug models	{bin} exec -m {model} --sandbox read-only --skip-git-repo-check - < {brief} > {out}	cmd /d /c --% {bin} exec -m {model} --sandbox read-only --skip-git-repo-check - < {brief} > {out}
 coddy	coddy	coddy	-	{bin} --model {model} --mode ask --no-stdin -i {brief} > {out}	cmd /d /c --% {bin} --model {model} --mode ask --no-stdin -i {brief} > {out}
+foxxycode	foxxycode	--prompt-file file	-	{bin} --cwd . --model {model} --mode ask --no-stdin -i {brief} > {out}	cmd /d /c --% {bin} --cwd . --model {model} --mode ask --no-stdin -i {brief} > {out}
 cursor	agent,cursor-agent,cursor agent	cursor	--list-models	{bin} -p --trust --mode ask --model {model} --output-format text < {brief} > {out}	cmd /d /c --% {bin} -p --trust --mode ask --model {model} --output-format text < {brief} > {out}
 devin	devin	devin	models list	{bin} -p --model {model} --prompt-file {brief} --permission-mode auto --respect-workspace-trust false < /dev/null > {out}	cmd /d /c --% {bin} -p --model {model} --prompt-file {brief} --permission-mode auto --respect-workspace-trust false < NUL > {out}
 opencode	opencode	opencode	models	{bin} run -m {model} --agent plan < {brief} > {out}	cmd /d /c --% {bin} run -m {model} --agent plan < {brief} > {out}

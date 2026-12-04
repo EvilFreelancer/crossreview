@@ -75,6 +75,24 @@ coddy --model {model} --mode ask --no-stdin -i {brief} > {out}
 - Recover: `coddy sessions list` in the `work` directory gives the session id, then
   `coddy --model {model} --mode ask --session-id <id> -p "Do not call tools. Write your final review now."`.
 
+## foxxycode (Foxxy Agent)
+
+```
+foxxycode --cwd . --model {model} --mode ask --no-stdin -i {brief} > {out}
+```
+
+- Read-only mode is `--mode ask`. The process uses the run's working directory even when
+  `FOXXYCODE_CWD` is set. `-i` reads the brief from its file and `--no-stdin` disables attachments.
+- Models: the helper reads `models[].model` from `FOXXYCODE_CONFIG`, or from `config.yaml` in
+  `FOXXYCODE_HOME` (defaults to `~/.foxxycode`). Use the configured `provider/model` ID.
+- Detection requires the `--prompt-file FILE` help entry, which console-enabled builds expose.
+- Verified on Windows with `0.3.36-2-gcae35380d-dirty`. The one-word probe and a small review passed
+  with `local/qwen/qwen3.8-27b`. A separate check with a stub model verified UTF-8 brief delivery.
+  See the [FoxxyCode console docs](https://github.com/hijera/foxxy-agent/blob/main/docs/surfaces/console.md#one-shot-print-mode--p--prompt).
+- Recover: in the run's `work` directory, find the session ID with
+  `foxxycode sessions list --cwd <absolute work path>`,
+  then run `foxxycode --cwd . --model {model} --mode ask --no-stdin --session-id <id> -p "Do not call tools. Write your final review now."`.
+
 ## cursor (Cursor Agent)
 
 ```
