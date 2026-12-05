@@ -256,7 +256,7 @@ class ModelsParsingTest(unittest.TestCase):
         self.assertEqual(cr.parse_opencode_models("opencode/big-pickle\nrpa/gpt-oss:120b\n\nnoise line\n"),
                          ["opencode/big-pickle", "rpa/gpt-oss:120b"])
 
-    def test_coddy_config(self):
+    def test_coddy_compatible_config(self):
         text = textwrap.dedent("""\
             agent:
               model: codex/gpt-5.6-sol
@@ -269,10 +269,30 @@ class ModelsParsingTest(unittest.TestCase):
               - name: codex
                 model: not-a-model-entry
             """)
-        self.assertEqual(cr.parse_coddy_models(text), ["neuraldeep/qwen3.8-27b", "codex/gpt-5.6-sol"])
+        self.assertEqual(cr.parse_config_models(text), ["neuraldeep/qwen3.8-27b", "codex/gpt-5.6-sol"])
 
 
 class ModelsCommandTest(TempCase):
+    def test_foxxycode_models_respect_config_and_home(self):
+        os.environ.pop("FOXXYCODE_CONFIG", None)
+        os.environ.pop("FOXXYCODE_HOME", None)
+        default_home = self.home / ".foxxycode"
+        foxxy_home = self.tmp / "foxxy home"
+        explicit = self.tmp / "custom config.yaml"
+        default_home.mkdir()
+        foxxy_home.mkdir()
+        (default_home / "config.yaml").write_text("models:\n  - model: openai/gpt-4o\n", encoding="utf-8")
+        (foxxy_home / "config.yaml").write_text("models:\n  - model: 'local/qwen:14b'\n", encoding="utf-8")
+        explicit.write_text("models:\n  - model: codex/gpt-5\n", encoding="utf-8-sig")
+
+        self.assertEqual(cr.list_models("foxxycode")[0], ["openai/gpt-4o"])
+        os.environ["FOXXYCODE_HOME"] = str(foxxy_home)
+        self.assertEqual(cr.list_models("foxxycode")[0], ["local/qwen:14b"])
+        os.environ["FOXXYCODE_CONFIG"] = str(explicit)
+        rc, out, err = self.helper("models", "foxxycode")
+        self.assertEqual(rc, cr.EXIT_OK, err)
+        self.assertEqual(out.strip(), "codex/gpt-5")
+
     def test_a_malformed_codex_catalog_is_a_failed_listing(self):
         bin_dir = self.tmp / "bin"
         bin_dir.mkdir()
@@ -294,12 +314,13 @@ class DetectTest(TempCase):
         write_stub(bin_dir, "agent", version="1.0", help_text="some other tool")  # unrelated `agent`
         write_stub(bin_dir, "cursor-agent", version="2026.10.01", help_text="Start the Cursor Agent")
         write_stub(bin_dir, "agy", version="1.3.0", help_text="Usage of agy:", models="models", models_out="m1")
+        write_stub(bin_dir, "foxxycode", version="0.9.26", help_text="foxxycode --prompt-file FILE")
         return os.pathsep.join([str(bin_dir), tools_path(self.tmp)])
 
     def test_python_detection(self):
         os.environ["PATH"] = self.stub_path()
         found = {d.agent: d for d in cr.detect(cr.load_table())}
-        self.assertEqual(sorted(found), ["antigravity", "claude", "codex", "cursor"])
+        self.assertEqual(sorted(found), ["antigravity", "claude", "codex", "cursor", "foxxycode"])
         self.assertEqual(found["antigravity"].models_cmd, "agy models")
         self.assertIn('$(Get-Content' if IS_WINDOWS else '$(cat {brief})', found["antigravity"].template)
         self.assertEqual(found["claude"].models_cmd, "")
@@ -311,6 +332,11 @@ class DetectTest(TempCase):
             self.assertNotIn("{bin}", d.template)
             self.assertIn("{brief}", d.template)
 
+    def test_foxxycode_without_the_console_is_skipped(self):
+        os.environ["PATH"] = self.stub_path()
+        write_stub(self.tmp / "bin", "foxxycode", version="0.9.26", help_text="foxxycode acp")
+        self.assertEqual(cr.detect(cr.load_table(), ["foxxycode"]), [])
+
     @unittest.skipIf(IS_WINDOWS, "detect-agents.sh is the POSIX twin")
     def test_shell_detection_matches_python(self):
         path = self.stub_path()
@@ -321,7 +347,7 @@ class DetectTest(TempCase):
         rc, out, err = self.helper("detect", env=env)
         self.assertEqual(rc, 0, err)
         self.assertEqual(sh.stdout.decode(), out)
-        self.assertEqual(len(out.strip().splitlines()), 4)
+        self.assertEqual(len(out.strip().splitlines()), 5)
 
     @unittest.skipUnless(POWERSHELLS, "no PowerShell")
     def test_powershell_detection_matches_python(self):
@@ -336,7 +362,7 @@ class DetectTest(TempCase):
                 self.assertEqual(ps.returncode, 0, ps.stderr)
                 lines = sorted(ps.stdout.decode().strip().splitlines())
                 self.assertEqual([ln.split("\t")[0] for ln in lines],
-                                 ["antigravity", "claude", "codex", "cursor"], lines)
+                                 ["antigravity", "claude", "codex", "cursor", "foxxycode"], lines)
                 for ln in lines:
                     agent, _, models_cmd, template = ln.split("\t")
                     self.assertEqual(template, cr.fill(table[agent].template(True), bin={

@@ -130,6 +130,7 @@ worth fixing, the ones it rejected with the evidence, and whether the quorum was
 | Claude Code | `claude -p --model M --permission-mode plan < brief` | a real review, 2.1.285 |
 | Codex | `codex exec -m M --sandbox read-only - < brief` | one-word probe, 0.157.1 |
 | Coddy | `coddy --model M --mode ask --no-stdin -i brief` | a real review, 1.2.52 |
+| [Foxxy Agent](https://github.com/hijera/foxxy-agent) | `foxxycode --cwd . --model M --mode ask --no-stdin -i brief` | a real review on Windows, 0.3.36-2-gcae35380d-dirty |
 | Cursor Agent | `agent -p --trust --mode ask --model M < brief` | a real review, 2026.10.01 |
 | Devin | `devin -p --model M --prompt-file brief --permission-mode auto` | a real review, 3000.11.3 |
 | OpenCode | `opencode run -m M --agent plan < brief` | a real review, 1.18.16 |
@@ -147,6 +148,9 @@ each one runs in its CLI's read-only mode inside an empty directory. Antigravity
 does not block file writes, so that reviewer rests on the tool ban and the empty directory alone.
 [references/agents.md](references/agents.md)
 has the details of every CLI, its pitfalls and how to recover an answer from a reviewer that timed out.
+
+With `foxxycode` on your PATH, add Foxxy Agent with the reviewer spec `foxxycode:<provider/model>`. Run
+`python3 scripts/crossreview.py models foxxycode` to see the configured model IDs.
 
 ## The helper
 
