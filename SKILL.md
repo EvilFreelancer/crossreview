@@ -12,7 +12,7 @@ description: >
   asks which agents and which of their models to use, and keeps the reviewer roster either for
   the project (in the agent's folder of the repository) or for all projects (in the agent's home).
 metadata:
-  version: 2.3.0
+  version: 2.3.1
   author: Pavel Rykov <paul@drteam.rocks>
   homepage: https://github.com/EvilFreelancer/crossreview
 ---
@@ -31,8 +31,11 @@ Three rules hold for the whole run:
    its brief, not in a later round, not as a summary. Internal reviewers (your own subagents)
    included.
 2. **Every reviewer gets to answer.** Wait until each one has answered or ended (failed, timed
-   out). Retry the ones that failed for a passing reason before you write the report. Stop one
-   early only when the user says so.
+   out). Retry the ones that failed for a passing reason before you write the report. Exception:
+   once the configured quorum (`min_reviewers`) has been met by completed answers, you may stop a
+   remaining reviewer that has been unresponsive for a prolonged period and proceed. Never count
+   a stopped or skipped reviewer toward quorum; report them as not answered. Do not stop a reviewer
+   before quorum unless the user says so.
 3. **You decide, not the majority.** One reviewer with evidence outweighs four without it. Your
    verdict may differ from every reviewer's.
 
@@ -181,6 +184,14 @@ When the run has finished, look at every reviewer that did not answer:
   resume command of that CLI in `references/agents.md`;
 - not signed in, out of quota, unknown model: tell the user, it will not answer this time.
 
+If one or more reviewers are still running but have been unresponsive for a prolonged period, you
+may stop an individual reviewer only after checking that the completed answers already meet
+`min_reviewers`. Use `crossreview.py stop <run> <name>` for a CLI reviewer; for a hosted internal
+reviewer, stop its subagent. Then check the run status again and collect the answers. Stopping one
+reviewer marks it as stopped, not answered, and it must be listed as skipped/not answered in the
+report. If stopping it would leave fewer than `min_reviewers` completed answers, keep waiting or
+use the normal timeout/retry path instead.
+
 `run` marks the internal reviewers that belong to you as `host`: start one read-only subagent
 per entry on its model while the CLIs run, with the brief file as its whole prompt, and write each
 answer to the path the status names. In Coddy call `spawn_agent` with `agent: "explore"` and
@@ -204,7 +215,8 @@ answer to the path the status names. In Coddy call `spawn_agent` with `agent: "e
 ## 6. Report
 
 1. `## Verdict`: approve, approve with changes or needs rework, and one sentence why. Yours.
-2. `## Reviewers`: who answered (agent, model, time), who did not and why, retries included.
+2. `## Reviewers`: who answered (agent, model, time), who did not and why, retries included; list
+   any reviewer stopped after quorum was met as skipped/not answered.
 3. `## Fix`: by severity, each with `path:line`, the problem, the fix, who raised it, how you
    verified it.
 4. `## Not worth fixing`, `## Rejected`, `## Open`: briefly, each with its reason or evidence.
